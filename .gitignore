@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+keys/
+signed_txs/
+users.json
+labels.json
+deployment.json
