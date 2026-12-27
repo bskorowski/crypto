@@ -11,9 +11,9 @@ root = Path(__file__).parent
 load_dotenv(root / ".env")
 
 parser = argparse.ArgumentParser(description="Reads asset state straight from the blockchain")
-parser.add_argument("asset")
-parser.add_argument("--rpc", type=int, choices=[1, 2], required=True)
-parser.add_argument("--finalized", action="store_true")
+parser.add_argument("asset", help="uuid or label")
+parser.add_argument("--rpc", type=int, choices=[1, 2], required=True, help="RPC endpoint to read from")
+parser.add_argument("--finalized", action="store_true", help="read from the latest finalized block")
 args = parser.parse_args()
 
 deployment = json.loads((root / "deployment.json").read_text())

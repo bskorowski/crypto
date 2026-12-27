@@ -251,33 +251,33 @@ parser = argparse.ArgumentParser(description="Digital asset registry on Ethereum
 parser.add_argument("--rpc", type=int, choices=[1, 2], help="use only this RPC endpoint")
 commands = parser.add_subparsers(dest="command", required=True)
 
-commands.add_parser("users")
+commands.add_parser("users", help="list users and balances")
 
-issue_parser = commands.add_parser("issue")
-issue_parser.add_argument("--to", required=True)
-issue_parser.add_argument("--label")
+issue_parser = commands.add_parser("issue", help="create an asset (signed by admin)")
+issue_parser.add_argument("--to", required=True, help="owner of the new asset")
+issue_parser.add_argument("--label", help="local label, e.g. A1")
 
-for name in ["show", "owner", "history"]:
-    commands.add_parser(name).add_argument("asset")
+for name, description in [("show", "show asset state"), ("owner", "show asset owner"), ("history", "show operation history")]:
+    commands.add_parser(name, help=description).add_argument("asset", help="uuid or label")
 
-transfer_parser = commands.add_parser("transfer")
-transfer_parser.add_argument("asset")
-transfer_parser.add_argument("--as", dest="user", required=True)
-transfer_parser.add_argument("--to", required=True)
-transfer_parser.add_argument("--unsigned", action="store_true")
+transfer_parser = commands.add_parser("transfer", help="transfer an asset")
+transfer_parser.add_argument("asset", help="uuid or label")
+transfer_parser.add_argument("--as", dest="user", required=True, help="user who signs the transaction")
+transfer_parser.add_argument("--to", required=True, help="receiver")
+transfer_parser.add_argument("--unsigned", action="store_true", help="send the transaction without a signature")
 
-redeem_parser = commands.add_parser("redeem")
-redeem_parser.add_argument("asset")
-redeem_parser.add_argument("--as", dest="user", required=True)
+redeem_parser = commands.add_parser("redeem", help="redeem an asset")
+redeem_parser.add_argument("asset", help="uuid or label")
+redeem_parser.add_argument("--as", dest="user", required=True, help="user who signs the transaction")
 
-commands.add_parser("resend").add_argument("file")
-commands.add_parser("inspect").add_argument("file")
+commands.add_parser("resend", help="resend a saved signed transaction").add_argument("file")
+commands.add_parser("inspect", help="show who signed a saved transaction").add_argument("file")
 
-conflict_parser = commands.add_parser("conflict")
-conflict_parser.add_argument("asset")
-conflict_parser.add_argument("--as", dest="user", required=True)
-conflict_parser.add_argument("--first", required=True)
-conflict_parser.add_argument("--second", required=True)
+conflict_parser = commands.add_parser("conflict", help="send two transactions with the same nonce through two RPCs")
+conflict_parser.add_argument("asset", help="uuid or label")
+conflict_parser.add_argument("--as", dest="user", required=True, help="user who signs both transactions")
+conflict_parser.add_argument("--first", required=True, help="receiver of the first transaction")
+conflict_parser.add_argument("--second", required=True, help="receiver of the second transaction")
 
 args = parser.parse_args()
 web3 = connect(args.rpc)

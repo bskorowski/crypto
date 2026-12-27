@@ -1,14 +1,14 @@
-# System zarządzania cyfrowymi aktywami
+# Asset registry on Ethereum
 
-Smart kontrakt `AssetRegistry` na sieci testowej Ethereum Sepolia i klient CLI w Pythonie.
+Small university project: issue, transfer and redeem digital assets (tickets, vouchers, whatever) with the state kept in a smart contract on the Sepolia testnet. The client is a Python CLI.
 
-## Wymagania
+An asset has a UUID, an owner and a status (`ACTIVE` or `REDEEMED`). Only the owner can transfer or redeem it, and once redeemed it can't be used again. The contract also keeps the full history of operations for each asset.
 
-- Python 3.12
-- dwa endpointy RPC do Sepolii od różnych dostawców
-- testowe ETH na koncie admina
+Each user is just an Ethereum account with a private key in `keys/<name>.key`. There's no backend or database.
 
-## Instalacja
+## Setup
+
+You need Python 3.12, an RPC URL for Sepolia (e.g. [Alchemy](https://www.alchemy.com/) or the public [PublicNode](https://ethereum-sepolia-rpc.publicnode.com)) and some test ETH from a [faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia).
 
 ```
 python -m venv .venv
@@ -17,46 +17,41 @@ pip install -r requirements.txt
 copy .env.example .env
 ```
 
-W `.env` wpisać adresy obu RPC.
+Put your RPC URL in `.env` as `RPC_1_URL`. `RPC_2_URL` is optional: if it's set, the CLI falls back to it when the first one is down, and you can compare reads from both. The `conflict` command needs both.
 
-## Uruchomienie
-
-Wygenerowanie kluczy użytkowników (zapisywane w `keys/`):
+Create users, send test ETH to the admin address, then fund the rest and deploy:
 
 ```
 python new_user.py admin
 python new_user.py alice
 python new_user.py bob
-python new_user.py charlie
-```
-
-Po zasileniu konta admina testowym ETH z faucetu rozesłanie środków użytkownikom:
-
-```
 python fund.py 0.01
-```
-
-Deploy kontraktu (każdy deploy to nowy kontrakt z czystym stanem):
-
-```
 python deploy.py
 ```
 
-## Komendy
+Every `deploy.py` creates a fresh contract with empty state.
 
-| Komenda | Opis |
-|---|---|
-| `python cli.py users` | użytkownicy i salda |
-| `python cli.py issue --to alice --label A1` | utworzenie aktywa |
-| `python cli.py show A1` | stan aktywa |
-| `python cli.py owner A1` | właściciel aktywa |
-| `python cli.py transfer A1 --as alice --to bob` | transfer |
-| `python cli.py transfer A1 --as alice --to bob --unsigned` | transfer bez podpisu |
-| `python cli.py redeem A1 --as bob` | wykorzystanie aktywa |
-| `python cli.py history A1` | historia operacji |
-| `python cli.py inspect signed_txs/<hash>.txt` | podpisujący zapisanej transakcji |
-| `python cli.py resend signed_txs/<hash>.txt` | ponowne wysłanie zapisanej transakcji |
-| `python cli.py conflict A5 --as alice --first bob --second charlie` | dwie transakcje z tym samym nonce przez dwa RPC |
-| `python verify.py A1 --rpc 2 [--finalized]` | niezależny odczyt stanu z blockchaina |
+## Usage
 
-Opcja `--rpc 1|2` przed komendą wymusza konkretny endpoint, np. `python cli.py --rpc 2 show A1`. Bez niej używany jest RPC 1, a gdy nie odpowiada, RPC 2.
+```
+python cli.py issue --to alice --label A1
+python cli.py transfer A1 --as alice --to bob
+python cli.py redeem A1 --as bob
+python cli.py show A1
+python cli.py history A1
+```
+
+`--as` picks whose key signs the transaction. Assets can be referred to by UUID or by the label given at `issue`. Run `python cli.py --help` for the rest of the commands (`users`, `owner`, `inspect`, `resend`, `conflict`, `--unsigned`).
+
+`verify.py` reads an asset straight from the contract through a chosen RPC, without going through the CLI:
+
+```
+python verify.py A1 --rpc 1
+python verify.py A1 --rpc 1 --finalized
+```
+
+## Notes
+
+- Keys are stored as plain text files. Fine for a demo, not for anything real.
+- Public RPCs can lag a few seconds behind.
+- `--finalized` lags about 13 minutes behind, since that's how long finality takes on Sepolia.
